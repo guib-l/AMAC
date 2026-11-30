@@ -123,15 +123,28 @@ AMAC installation check — config-amac.json
 ✔ dftb+
     ✔ executable  /opt/dftb+/dftb+
 
-⚠ openmolcas
+✔ deMonNano
+    ✔ executable  /opt/deMonNano/bin/deMon.x
+
+⚠ orca
     ⚠ executable  not configured
 
+⚠ openmolcas
+    ⚠ software    not configured (no section in the configuration file)
+
+⚠ pyscf
+    ⚠ software    not configured (no section in the configuration file)
+
 ─────────────────────────────────────────────
-2 ✔   1 ⚠   0 ✘   0 –     ready
+3 ✔   3 ⚠   0 ✘   0 –     ready
 ```
 
 Checks are grouped by software, each block headed by its worst status. Colors
 are used when the output is a terminal (`--no-color` disables them).
+
+The list of software AMAC can drive ships in `amac/verify/software.json`. A
+software listed there but absent from the configuration file is reported as
+`⚠ not configured` and does not affect the exit code.
 
 Exit codes: `0` nothing failed (warnings are allowed), `1` at least one ✘,
 `2` the configuration file is missing or is not a JSON object. The check never

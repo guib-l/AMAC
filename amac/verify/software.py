@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from amac.engine.profile import checked_executable
+from amac.verify.registry import load_registry
 from amac.verify.report import Report
 
 # Placeholders replaced in the ``launcher`` by amac.engine.profile.Program.
@@ -19,15 +20,6 @@ LAUNCHER_FIELDS = {"process_unit"}
 
 # Section keys holding a path to a resource (file or directory).
 RESOURCE_KEYS = ("basis",)
-
-# Software that also needs a Python library, checked by importing it.
-PYTHON_MODULES = {
-    "pyscf": "pyscf", 
-    "deMonNano": "deMonPy"
-}
-
-# Software whose Python library is installed by an amac extra (pyproject.toml).
-EXTRAS = {"pyscf": "pyscf"}
 
 
 def extra_requirements(extra: str) -> list[str]:
@@ -148,23 +140,25 @@ def check_resources(report: Report, soft: type, section: dict) -> None:
         if not path.exists():
             report.add(soft.name, key, "fail", f"not found: {path}")
         elif not path.is_absolute():
-            report.add(soft.name, key, "warn", f"relative path, depends on the current directory: {path}")
+            report.add(
+                soft.name, key, "warn", f"relative path, depends on the current directory: {path}"
+            )
         else:
             report.add(soft.name, key, "ok", str(path))
 
 
 def check_module(report: Report, soft: type) -> None:
     """Check the Python library of software that runs in process."""
-    module = PYTHON_MODULES.get(soft.name)
-    if module is None:
+    entry = next((item for item in load_registry() if item.name == soft.name), None)
+    if entry is None or entry.module is None:
         return
+    module = entry.module
     try:
         importlib.import_module(module)
     except ImportError as error:
-        extra = EXTRAS.get(soft.name)
         hint = (
-            install_hint(module, extra)
-            if extra
+            install_hint(module, entry.extra)
+            if entry.extra
             else f"no amac extra: install {module} by hand"
         )
         report.add(soft.name, "module", "fail", f"{module} not importable ({error}) → {hint}")

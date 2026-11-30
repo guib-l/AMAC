@@ -7,6 +7,7 @@ import platform
 import sys
 
 from amac.verify.hpc import check_hpc, check_software_hpc
+from amac.verify.registry import SoftwareEntry, load_registry
 from amac.verify.report import Report
 from amac.verify.software import check_software, install_hint
 
@@ -65,23 +66,48 @@ def check_schema(report: Report, config: dict, dependencies_ok: bool) -> None:
 
 
 def check_sections(report: Report, sections: dict, config: dict) -> None:
-    """Check each ``software.<name>`` section against the registered assets."""
+    """Check every registered software against its ``software.<name>`` section."""
     # Importing amac.asset registers every asset; it needs numpy and ase.
     from amac.asset import Software
 
-    seen: dict[str, str] = {}
-    for key, section in sections.items():
-        soft = Software._registry.get(key.upper())
-        if soft is None:
-            report.add(key, "software", "fail", "unknown software")
+    consumed: set[str] = set()
+    for entry in load_registry():
+        keys = [key for key in sections if _matches_entry(entry, key)]
+        consumed.update(keys)
+        if not keys:
+            report.add(
+                entry.name,
+                "software",
+                "fail",
+                "not configured (no section in the configuration file)",
+            )
             continue
-        if soft.name in seen:
-            report.add(soft.name, "config", "warn", f"duplicate section {seen[soft.name]!r}")
-            continue
-        seen[soft.name] = key
+        key = keys[0]
+        for _ in keys[1:]:
+            report.add(entry.name, "config", "warn", f"duplicate section {key!r}")
+        section = sections[key]
         if not isinstance(section, dict):
-            report.add(soft.name, "config", "fail", "section must be a JSON object")
+            report.add(entry.name, "config", "fail", "section must be a JSON object")
+            continue
+        soft = Software._registry.get(entry.name.upper())
+        if soft is None:
+            report.add(
+                entry.name,
+                "software",
+                "fail",
+                "listed in software.json but not registered by amac.asset",
+            )
             continue
 
         check_software(report, soft, section)
         check_software_hpc(report, soft, config, section)
+
+    for key in sections:
+        if key not in consumed:
+            report.add(key, "software", "fail", "unknown software")
+
+
+def _matches_entry(entry: SoftwareEntry, key: str) -> bool:
+    """True if the section ``key`` names the software or one of its aliases."""
+    upper = key.upper()
+    return upper == entry.name.upper() or any(upper == alias.upper() for alias in entry.aliases)
