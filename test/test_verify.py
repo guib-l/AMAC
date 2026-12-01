@@ -123,7 +123,7 @@ def test_env_is_ok_with_strings():
 def test_registry_lists_every_supported_software():
     registry = load_registry()
     implemented = [entry for entry in registry if entry.name.upper() in Software._registry]
-    assert len(implemented) == 5
+    assert len(implemented) == 6
 
 
 def test_registry_matches_asset_classes():
@@ -135,8 +135,8 @@ def test_registry_matches_asset_classes():
     classes = {
         soft for soft in Software._registry.values() if soft.__module__.startswith("amac.asset.")
     }
-    expected_modules = {"pyscf": "pyscf", "deMonNano": "deMonPy"}
-    assert len(classes) == len(registry) == 5
+    expected_modules = {"pyscf": "pyscf", "deMonNano": "deMonPy", "gpaw": "gpaw"}
+    assert len(classes) == len(registry) == 6
     for soft in classes:
         entry = registry[soft.name.upper()]
         assert entry.name == soft.name
