@@ -27,7 +27,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--run",
         action="store_true",
-        help="also run one H2 single point per software (submitted when a scheduler is set)",
+        help="also run one H2 single point per software",
     )
     parser.add_argument(
         "--workdir",

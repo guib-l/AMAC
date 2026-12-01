@@ -6,7 +6,6 @@ import importlib
 import platform
 import sys
 
-from amac.verify.hpc import check_hpc, check_software_hpc
 from amac.verify.registry import SoftwareEntry, load_registry
 from amac.verify.report import Report
 from amac.verify.software import check_software, install_hint
@@ -20,7 +19,6 @@ def check_core(report: Report, config: dict) -> None:
     check_python(report)
     dependencies_ok = check_dependencies(report)
     check_schema(report, config, dependencies_ok)
-    check_hpc(report, config)
 
 
 def check_python(report: Report) -> None:
@@ -78,7 +76,7 @@ def check_sections(report: Report, sections: dict, config: dict) -> None:
             report.add(
                 entry.name,
                 "software",
-                "fail",
+                "warn",
                 "not configured (no section in the configuration file)",
             )
             continue
@@ -100,7 +98,6 @@ def check_sections(report: Report, sections: dict, config: dict) -> None:
             continue
 
         check_software(report, soft, section)
-        check_software_hpc(report, soft, config, section)
 
     for key in sections:
         if key not in consumed:

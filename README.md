@@ -155,8 +155,7 @@ that installs it; nothing is installed by the check itself.
 With `--run`, each software that passed its static checks runs an H2 single
 point (same settings as its `examples/<software>/01_*.py`) and reports the
 energy. The runs go in a hidden `.amac-check-*` directory of the current
-directory, or of `--workdir`; failed runs are kept there for inspection. With a
-scheduler configured, the runs are submitted as jobs with a 10-minute wall time.
+directory, or of `--workdir`; failed runs are kept there for inspection.
 
 ## Quickstart
 

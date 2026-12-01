@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import shutil
 import tempfile
 import time
@@ -10,9 +9,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from amac.verify.report import Report
-
-# Wall time given to a smoke job when a scheduler is configured.
-RUN_WALL_TIME = "00:10:00"
 
 
 def _dftb_basis(key: str, **extra) -> Callable[[dict], dict]:
@@ -68,37 +64,13 @@ def runnable(report: Report, soft: type) -> str | None:
     return None
 
 
-def smoke_config(config: dict) -> dict:
-    """Copy of ``config`` where each software gets a short scheduler wall time.
-
-    The wall time only matters when the effective ``hpc`` block of the
-    software enables a scheduler; otherwise it is ignored.
-    """
-    config = copy.deepcopy(config)
-    for section in config.get("software", {}).values():
-        if not isinstance(section, dict):
-            continue
-        override = section.get("hpc")
-        if override is not None and not isinstance(override, dict):
-            continue  # Malformed: reported by the static checks.
-        override = dict(override or {})
-        defaults = override.get("defaults")
-        override["defaults"] = {
-            **(defaults if isinstance(defaults, dict) else {}),
-            "time": RUN_WALL_TIME,
-        }
-        section["hpc"] = override
-    return config
-
-
 def run_smoke(report: Report, config: dict, *, workdir: str | Path | None = None) -> None:
     """Run one H2 single point per configured software and report the energy.
 
     The process-wide configuration is replaced during the runs and restored
     afterwards. Each run works in its own directory under ``workdir``
-    (default: a new hidden directory in the current one, so that it is on a
-    filesystem shared with the compute nodes when a scheduler is used). The
-    directories of successful runs are removed; failed ones are kept.
+    (default: a new hidden directory in the current one). The directories
+    of successful runs are removed; failed ones are kept.
 
     Args:
         report: Report holding the static checks; the ``run`` lines are added.
@@ -121,7 +93,7 @@ def run_smoke(report: Report, config: dict, *, workdir: str | Path | None = None
     base = Path(tempfile.mkdtemp(prefix=".amac-check-", dir=root or Path.cwd()))
 
     previous = amac_config.CONFIGURE
-    amac_config.configure(config=smoke_config(config))
+    amac_config.configure(config=config)
     try:
         for key, section in sections.items():
             soft = Software._registry.get(key.upper())

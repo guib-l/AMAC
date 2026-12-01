@@ -51,7 +51,7 @@ def check(
         config: AMAC configuration dict; read from ``path`` when None.
         path: Configuration file used when ``config`` is None.
         run: Also run one H2 single point per software that passed the
-            static checks (submitted to the scheduler when one is configured).
+            static checks.
         workdir: Parent directory of those runs; a new hidden directory in
             the current one when None.
 

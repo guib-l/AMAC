@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, Sequence
 
 from amac import config
 from amac.engine.equiv import Equivalence, set_path
-from amac.engine.execute import merge_hpc
 from amac.engine.handler import HandlerSet, HandlerSpec
 from amac.engine.profile import Program, checked_executable
 
@@ -69,17 +68,10 @@ class Software(ABC):
         **options,
     ) -> None:
         section = self.config_section()
-        # The software "hpc" key overrides the global block; it is not an option.
-        hpc = merge_hpc(
-            getattr(config, "CONFIGURE", {}).get("hpc") or None,
-            section.pop("hpc", None),
-            name=self.name,
-        )
+        # A leftover "hpc" key is ignored; it is not an option.
+        section.pop("hpc", None)
         if process_unit is None:
-            # A configured scheduler feeds the number of process units.
-            slurm = isinstance(hpc, dict) and hpc.get("scheduler") == "slurm"
-            defaults = (hpc or {}).get("defaults") or {}
-            process_unit = int(defaults.get("ntasks", 1)) if slurm else 1
+            process_unit = 1
         # Software-specific settings (e.g. deMonNano "basis"): config, then overrides.
         self.options = {**section, **options}
         self.parameters: dict = {}
@@ -96,7 +88,6 @@ class Software(ABC):
             env={key: str(value) for key, value in env.items()},
             launcher=list(self.options.get("launcher", [])),
             timeout=self.options.get("timeout"),
-            hpc=hpc,
             execute_library=self.execute_library,
         )
         self.equivalence = Equivalence(self.equiv_path(), self.transforms)

@@ -96,7 +96,6 @@ class Program:
         env: Variables added to the environment of the process.
         launcher: MPI command; ``{process_unit}`` is replaced.
         timeout: Maximum wall time in seconds, ``None`` for no limit.
-        hpc: The ``hpc`` section of the configuration, ``None`` when absent.
         execute_library: True when the software runs through a Python library.
         backend: Where the command runs; selected in :meth:`__post_init__`.
     """
@@ -108,7 +107,6 @@ class Program:
     env: dict[str, str] = field(default_factory=dict)
     launcher: list[str] = field(default_factory=list)
     timeout: float | None = None
-    hpc: dict | None = None
     execute_library: bool = False
     backend: Execute | None = None
 
@@ -142,13 +140,7 @@ class Program:
                 )
         else:
             self.launcher = []
-        self.backend = Execute.select_profile(
-            self.hpc,
-            library=self.execute_library,
-            process=self.process,
-            process_unit=self.process_unit,
-            timeout=self.timeout,
-        )
+        self.backend = Execute.select_profile(library=self.execute_library)
 
     def execute(self, workdir, *args, output="output.log"):
         """Run the executable in ``workdir`` and return the finished process."""
@@ -164,7 +156,7 @@ class Program:
             launcher=self.launcher,
             env=env,
             output=output,
-            timeout=None if self.backend.schedules else self.timeout,
+            timeout=self.timeout,
             prefix=self.name,
             backend=self.backend,
         ).execute()
