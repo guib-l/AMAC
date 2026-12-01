@@ -47,5 +47,9 @@
     "cc-pvtz/c": {"alias": ["cc-pvtz-ri"], "family": "dunning", "role": "auxiliary-c"},
     "aug-cc-pvtz/c": {"alias": ["aug-cc-pvtz-ri"], "family": "dunning", "role": "auxiliary-c"},
     "cc-pvqz/c": {"alias": ["cc-pvqz-ri"], "family": "dunning", "role": "auxiliary-c"},
-    "aug-cc-pvqz/c": {"alias": ["aug-cc-pvqz-ri"], "family": "dunning", "role": "auxiliary-c"}
+    "aug-cc-pvqz/c": {"alias": ["aug-cc-pvqz-ri"], "family": "dunning", "role": "auxiliary-c"},
+    "sz": {"alias": [], "family": "numerical-ao", "role": "orbital"},
+    "szp": {"alias": [], "family": "numerical-ao", "role": "orbital"},
+    "dz": {"alias": [], "family": "numerical-ao", "role": "orbital"},
+    "dzp": {"alias": [], "family": "numerical-ao", "role": "orbital"}
 }

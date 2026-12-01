@@ -9,6 +9,19 @@
             },
             "algorithm":{
                 "type":"str"
+            },
+            "fmax":{
+                "type":"float",
+                "range":[0.0,null],
+                "description": "Maximum force convergence threshold (Hartree/Bohr)"
+            },
+            "cell":{
+                "type":"bool",
+                "description": "Also relax the lattice vectors (periodic systems only)"
+            },
+            "pressure":{
+                "type":"float",
+                "description": "Target hydrostatic pressure for cell relaxation (GPa)"
             }
         },
         "forbidden-attribute":null

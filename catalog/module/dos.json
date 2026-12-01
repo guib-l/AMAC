@@ -1,0 +1,24 @@
+{
+    "dos":{
+        "alias":["density-of-states"],
+        "mandatory-handler":["dos"],
+        "mandatory-attribute":null,
+        "allowed-attribute":{
+            "kpoints":{
+                "type":"list[int]",
+                "description": "Denser Monkhorst-Pack grid for the non-SCF step"
+            },
+            "width":{
+                "type":"float",
+                "range":[0.0,null],
+                "description": "Gaussian broadening (Hartree)"
+            },
+            "npoints":{
+                "type":"int",
+                "range":[2,null],
+                "description": "Number of energy points"
+            }
+        },
+        "forbidden-attribute":null
+    }
+}

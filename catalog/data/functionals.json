@@ -6,6 +6,7 @@
     "pbe": {"alias": [], "family": "gga", "builtin-dispersion": false},
     "revpbe": {"alias": [], "family": "gga", "builtin-dispersion": false},
     "rpbe": {"alias": [], "family": "gga", "builtin-dispersion": false},
+    "pbesol": {"alias": [], "family": "gga", "builtin-dispersion": false},
     "pw91": {"alias": [], "family": "gga", "builtin-dispersion": false},
     "olyp": {"alias": [], "family": "gga", "builtin-dispersion": false},
     "tpss": {"alias": [], "family": "meta-gga", "builtin-dispersion": false},

@@ -188,8 +188,35 @@ def build_entry_parameters(
         specs.update(entry.get("attributes") or {})
 
     args = _canonical_args(name, args or {}, catalog, data or {})
+    args = _drop_untranslated_defaults(name, args, specs, catalog)
     _apply_attributes(params, specs, args, transforms or {})
     return params
+
+
+def _drop_untranslated_defaults(
+    name: str,
+    args: Mapping[str, Any],
+    specs: Mapping[str, dict],
+    catalog: Mapping[str, dict],
+) -> dict:
+    """Remove the arguments equal to their catalog ``default`` that the
+    software does not translate.
+
+    A software that only knows the default behaviour (e.g. a gaussian
+    ``representation``) then accepts it given explicitly; any other value
+    without translation still raises a KeyError.
+    """
+    rules = merged_attributes(name, catalog)
+    catalog_specs = {**rules["mandatory-attribute"], **rules["allowed-attribute"]}
+    result = {}
+    for key, value in args.items():
+        default = (catalog_specs.get(key) or {}).get("default")
+        if isinstance(value, Mapping) and value.keys() == {"value"}:
+            value = value["value"]
+        if key not in specs and default is not None and value == default:
+            continue
+        result[key] = args[key]
+    return result
 
 
 def _canonical_args(
