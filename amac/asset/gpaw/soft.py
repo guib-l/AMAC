@@ -8,7 +8,8 @@ from amac.engine.handler import normalize_name
 from amac.engine.software import Software
 from amac.engine.timeout import time_limited
 
-# Vacuum added around a molecule given without a cell (Angstrom).
+# Vacuum added around a molecule given without a cell (Angstrom); for another
+# box, give the image a cell (e.g. atoms.center(vacuum=8.0)), which is kept.
 DEFAULT_VACUUM = 6.0
 # Hybrid functionals: self-consistent in plane waves only.
 HYBRIDS = {
@@ -287,9 +288,7 @@ class software_gpaw(Software):
         periodic = is_periodic(image)
 
         check_parameters(params, handlers, periodic)
-        atoms = prepare_atoms(
-            image, params.get("calc", {}).get("kpts"), self.options.get("vacuum", DEFAULT_VACUUM)
-        )
+        atoms = prepare_atoms(image, params.get("calc", {}).get("kpts"), DEFAULT_VACUUM)
         atoms.calc = GPAW(**gpaw_arguments(params, len(atoms), periodic, workdir / self.output_file))
 
         results = {

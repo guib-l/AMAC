@@ -21,8 +21,17 @@ results with *handlers*.
 | [PySCF](https://pyscf.org) | `pyscf` | in process | HF, DFT, MP2, CC, CASSCF |
 | [OpenMolcas](https://gitlab.com/Molcas/OpenMolcas) | `openmolcas` | executable (`pymolcas`) | HF, DFT, MP2, CC, CASSCF, CASPT2, NEVPT2 |
 | [ORCA](https://www.faccts.de/orca/) | `orca` | executable | HF, DFT, MP2, CC, CASSCF, xTB, TD-DFT, MD |
+| [GPAW](https://gpaw.readthedocs.io) | `gpaw` | in process | DFT (LCAO, plane waves, real-space grid), periodic, band structure, DOS |
 
 The ORCA asset has not yet been validated on a real ORCA installation.
+
+The GPAW asset only exposes what GPAW does natively: single points, band
+structures and densities of states. Optimization, dynamics and frequencies,
+which GPAW delegates to ASE, are not supported.
+
+Absolute energies depend on each program's conventions (all-electron or
+pseudopotential, relativistic treatment): compare energy differences between
+programs, not total energies.
 
 ## What can be computed
 
@@ -32,14 +41,24 @@ calculation can ask for; each software supports a subset of it.
 - **Methods**: `HF`, `DFT`, `MP2`, `CCSD`, `CCSD(T)`, `CASSCF`, `CASPT2`,
   `NEVPT2`, `DFTB` (`DFTB-2`, `DFTB-3`, `CI-DFTB`), `xTB`.
 - **Modules**: `single-point`, `optimization-geometry`, `frequencies`,
-  `excited-states`, `transition-state`, `molecular-dynamics`.
+  `excited-states`, `transition-state`, `molecular-dynamics`,
+  `band-structure`, `dos`.
 - **Options**: `solvation` (`cpcm`, `smd`, `gbsa`).
+
+`HF` and `DFT` choose how the orbitals are expanded with `representation`:
+`gaussian` (the default, with a `basis`), `numerical-orbitals` (with a
+`basis`, e.g. `dzp`), `plane-waves` (with a `cutoff` in Hartree) or
+`real-space-grid` (with a `spacing` in Bohr). Plane-wave and grid codes also
+take a `pseudopotential` family. Periodicity comes from the structure (`cell`
+and `pbc` of the `ase.Atoms`); a periodic calculation adds `kpoints`, and
+metals a `smearing` with its `filling` temperature (K).
 
 Results are extracted by *handlers*, registered by name with
 `handler_register`. The common ones are `lowest-energy`, `energy-resume`,
 `forces`, `final-geometry`, `charges`, `dipole`, `frequencies`,
-`excited-states` and `trajectory`. An unsupported request is refused before
-any run.
+`excited-states` and `trajectory`; periodic codes add `stress`,
+`fermi-level`, `eigenvalues`, `k-points`, `band-structure` and `dos`. An
+unsupported request is refused before any run.
 
 The coverage of each software is in [`examples/README.md`](examples/README.md).
 
@@ -58,6 +77,10 @@ from its own repository.
 
 PySCF runs in process and is not an AMAC dependency: install it with
 `pip install pyscf` to use `software="pyscf"`.
+
+GPAW also runs in process and is not an AMAC dependency: install `gpaw` and
+its PAW datasets (`gpaw install-data <dir>`, or the `gpaw-data` package).
+Hybrid functionals and `pbesol` need a GPAW compiled with libxc.
 
 ## Configuration
 
@@ -84,10 +107,16 @@ machine-specific settings come from a JSON file, `config-amac.json`:
     "orca": {
       "executable": "/absolute/path/to/orca"
     },
-    "pyscf": {}
+    "pyscf": {},
+    "gpaw": {
+      "setup_path": "/absolute/path/to/gpaw-setups"
+    }
   }
 }
 ```
+
+For GPAW, `setup_path` (optional) is the directory of the PAW datasets,
+searched first.
 
 Executables must be absolute paths. `env` adds variables to the environment
 of the program only; AMAC itself never reads them. Load the file once per
@@ -199,6 +228,31 @@ calc.parameters_register(
 calc.run(molecule("H2O"))
 print(calc.instance.res.product["lowest-energy"])
 ```
+
+Periodic systems use the same syntax. This plane-wave PBE calculation of bulk
+silicon runs with GPAW, in process:
+
+```python
+from ase.build import bulk
+
+calc = AMAC(software="gpaw", workdir=".run/si", label="si")
+calc.handler_register("lowest-energy", "stress")
+calc.parameters_register(
+    method="dft",
+    method_args={
+        "functional": "pbe",
+        "representation": {"value": "plane-waves", "cutoff": 12.0},
+        "kpoints": [4, 4, 4],
+    },
+    module="single-point",
+)
+calc.run(bulk("Si", "diamond", a=5.43))
+print(calc.instance.res.product["lowest-energy"])
+```
+
+GPAW always runs with periodic boundaries: a molecule without a cell is put
+in a box with 6 Å of vacuum. For another box, give the molecule a cell
+(`atoms.center(vacuum=8.0)`).
 
 More examples are in [`examples/`](examples/). For instance,
 `examples/general/compare_dftb.py` runs the same DFTB-2 calculation with both programs

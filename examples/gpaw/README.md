@@ -4,12 +4,11 @@ GPAW runs in-process: no executable. The `gpaw` section of `config-amac.json`
 is optional:
 
 ```json
-{"software": {"gpaw": {"setup_path": "/abs/path/to/gpaw-setups", "vacuum": 6.0}}}
+{"software": {"gpaw": {"setup_path": "/abs/path/to/gpaw-setups"}}}
 ```
 
-- `setup_path`: absolute directory of the PAW datasets and LCAO basis sets,
-  searched first (AMAC never reads `GPAW_SETUP_PATH`).
-- `vacuum`: vacuum (Å) put around a molecule given without a cell, 6 by default.
+`setup_path` is the absolute directory of the PAW datasets and LCAO basis
+sets, searched first (AMAC never reads `GPAW_SETUP_PATH`).
 
 Python packages: `gpaw` (with its PAW datasets), `ase`.
 
@@ -49,8 +48,9 @@ Python packages: `gpaw` (with its PAW datasets), `ase`.
 GPAW always runs with `pbc=True`:
 
 - a periodic image needs `kpoints` (1 along a non-periodic axis of a slab);
-- a molecule refuses `kpoints`, is put in a cell with `vacuum` Å around it
-  when it has none, and is computed at Gamma without smearing.
+- a molecule refuses `kpoints` and is computed at Gamma without smearing; a
+  molecule without a cell gets 6 Å of vacuum around it. For another box, give
+  the molecule a cell, e.g. `atoms.center(vacuum=8.0)`: it is kept as is.
 
 Consequences: the box size is a convergence parameter (interaction with the
 periodic images); a charged molecule gets a compensating background, so its
