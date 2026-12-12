@@ -186,6 +186,7 @@ point (same settings as its `examples/<software>/01_*.py`) and reports the
 energy. The runs go in a hidden `.amac-check-*` directory of the current
 directory, or of `--workdir`; failed runs are kept there for inspection.
 
+
 ## Quickstart
 
 ```python
