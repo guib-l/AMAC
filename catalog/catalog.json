@@ -14,7 +14,9 @@
         "excited-states",
         "frequencies",
         "molecular-dynamics",
-        "transition-state"
+        "transition-state",
+        "band-structure",
+        "dos"
     ],
     "options":[
         "solvation"

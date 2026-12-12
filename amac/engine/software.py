@@ -5,12 +5,15 @@ import sys
 from abc import ABC, abstractmethod
 from dataclasses import fields
 from pathlib import Path
-from typing import Any, Callable, ClassVar, Mapping, Self, Sequence
+from typing import TYPE_CHECKING, Any, Callable, ClassVar, Mapping, Sequence
 
 from amac import config
 from amac.engine.equiv import Equivalence, set_path
 from amac.engine.handler import HandlerSet, HandlerSpec
 from amac.engine.profile import Program, checked_executable
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class Software(ABC):
@@ -25,6 +28,7 @@ class Software(ABC):
     driver: ClassVar[tuple[str, ...]] = ()
     composer: ClassVar[Any | None] = None
     requires_executable: ClassVar[bool] = False
+    execute_library: ClassVar[bool] = False
     equiv: ClassVar[str] = "equiv.json"
     transforms: ClassVar[Mapping[str, Callable]] = {}
 
@@ -58,12 +62,16 @@ class Software(ABC):
         self,
         *,
         process: str = "inprocess",
-        process_unit: int = 1,
+        process_unit: int | None = None,
         executable: str | Path | None = None,
         env: Mapping[str, str] | None = None,
         **options,
     ) -> None:
         section = self.config_section()
+        # A leftover "hpc" key is ignored; it is not an option.
+        section.pop("hpc", None)
+        if process_unit is None:
+            process_unit = 1
         # Software-specific settings (e.g. deMonNano "basis"): config, then overrides.
         self.options = {**section, **options}
         self.parameters: dict = {}
@@ -80,6 +88,7 @@ class Software(ABC):
             env={key: str(value) for key, value in env.items()},
             launcher=list(self.options.get("launcher", [])),
             timeout=self.options.get("timeout"),
+            execute_library=self.execute_library,
         )
         self.equivalence = Equivalence(self.equiv_path(), self.transforms)
         self.handler_set = HandlerSet((self.name, *self.alias))

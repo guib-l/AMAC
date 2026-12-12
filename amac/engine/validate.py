@@ -89,6 +89,12 @@ def _check_attributes(
         if key not in args:
             errors.append(f"{path}{key}: mandatory attribute missing")
 
+    specs = mandatory | allowed
+    for key, spec in allowed.items():
+        rule = spec.get("required-if")
+        if key not in args and rule is not None and _sibling_matches(rule, args, specs):
+            errors.append(f"{path}{key}: mandatory attribute missing")
+
     for key, value in args.items():
         where = f"{path}{key}"
         if key in forbidden:
@@ -102,7 +108,7 @@ def _check_attributes(
         if authorized is not None and parent not in authorized:
             errors.append(f"{where}: not authorized with {parent!r} (only with {authorized})")
             continue
-        if not _check_forbidden_if(spec, args, mandatory | allowed, data, where, errors):
+        if not _check_forbidden_if(spec, args, specs, data, where, errors):
             continue
         _check_value(spec, value, errors, where, data)
 
@@ -177,14 +183,24 @@ def _check_forbidden_if(
     where: str,
     errors: list[str],
 ) -> bool:
-    """Refuse an attribute when a sibling value has a given property.
+    """Refuse an attribute when a sibling value has a given property or value.
 
-    ``forbidden-if`` holds ``attribute`` (sibling name) and ``property``
-    (boolean key of the sibling's data entry), e.g. ``dispersion`` with a
-    functional whose ``builtin-dispersion`` is true.
+    ``forbidden-if`` holds ``attribute`` (sibling name) and either
+    ``property`` (boolean key of the sibling's data entry), e.g.
+    ``dispersion`` with a functional whose ``builtin-dispersion`` is true,
+    or ``values`` (sibling values, its ``default`` used when absent), e.g.
+    ``basis`` with a ``plane-waves`` representation.
     """
     rule = spec.get("forbidden-if")
-    if rule is None or rule["attribute"] not in args:
+    if rule is None:
+        return True
+    if "values" in rule:
+        if _sibling_matches(rule, args, specs):
+            sibling = _sibling_value(rule["attribute"], args, specs)
+            errors.append(f"{where}: forbidden with {rule['attribute']} {sibling!r}")
+            return False
+        return True
+    if rule["attribute"] not in args:
         return True
     source = (specs.get(rule["attribute"]) or {}).get("choices-from")
     if source is None:
@@ -198,6 +214,25 @@ def _check_forbidden_if(
         )
         return False
     return True
+
+
+def _sibling_value(name: str, args: Mapping[str, Any], specs: Mapping[str, Any]) -> Any:
+    """Value of the sibling attribute ``name``: the user value, else its ``default``.
+
+    A value given with children (``{"value": ..., child: ...}``) is reduced
+    to its ``value``.
+    """
+    if name not in args:
+        return (specs.get(name) or {}).get("default")
+    value = args[name]
+    if isinstance(value, Mapping) and "children" in (specs.get(name) or {}):
+        return value.get("value")
+    return value
+
+
+def _sibling_matches(rule: Mapping[str, Any], args: Mapping[str, Any], specs: Mapping[str, Any]) -> bool:
+    """Return True if the sibling named by ``rule`` takes one of ``rule["values"]``."""
+    return _sibling_value(rule["attribute"], args, specs) in rule["values"]
 
 
 def _is_type(value: Any, type_name: str) -> bool:

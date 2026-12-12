@@ -1,0 +1,20 @@
+{
+    "band-structure":{
+        "alias":["bands"],
+        "mandatory-handler":["band_structure"],
+        "mandatory-attribute":{
+            "path":{
+                "type":"str",
+                "description": "Special points path in ASE notation, e.g. GXWKL"
+            }
+        },
+        "allowed-attribute":{
+            "npoints":{
+                "type":"int",
+                "range":[2,null],
+                "description": "Number of k-points along the path"
+            }
+        },
+        "forbidden-attribute":null
+    }
+}

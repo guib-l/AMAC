@@ -17,6 +17,7 @@ or a quick subset of the first molecules:
 
 import sys
 from pathlib import Path
+import numpy as np
 
 # The venv also holds an older, installed copy of amac (without its
 # catalog/ directory); prefer the local package next to examples/.
@@ -32,12 +33,12 @@ from ase import Atoms
 import amac
 from amac.amac import AMAC
 
-NMAX = 20
+NMAX = 10
 
 XYZ_PATH = Path("../ANI-1/xyz/ani1_xyz_01.xyz")
 
 SOFTWARES = ("deMonNano", "dftb+")
-METHODS = ("dftb-1", "dftb-2", "dftb-3")
+METHODS = ("dftb-2", "dftb-3")
 
 BASIS = {
     "deMonNano": {
@@ -50,7 +51,23 @@ BASIS = {
 
 SCC = {
     "scc-max": 999,
+    "scc-tol":1e-8
     # "filling": 50,
+}
+
+hubbard = {
+    "off":{
+        "C" : 0.38330,
+        "H" : 0.4700,
+        "O" : 0.5222,
+        "N" : 0.4579
+    },
+    "on":{
+        "C" : (0.4175,0.38330),
+        "H" : 0.4700,
+        "O" : (0.55640,0.5222),
+        "N" : (0.49100,0.45790) 
+    }
 }
 
 # Hubbard derivatives of the 3OB mio-1-1 parameter set (a.u.).
@@ -148,8 +165,10 @@ references = {idx: energy_eV for idx, (_, energy_eV) in enumerate(molecules)}
 amac.configure_from_file("config-amac.json")
 
 energies = {software: {method: {} for method in METHODS} for software in SOFTWARES}
+gradient = {software: {method: {} for method in METHODS} for software in SOFTWARES}
 
 for idx, (atoms, _) in enumerate(molecules[:NMAX]):
+    print(f"Element : {idx}")
     for software in SOFTWARES:
         for method in METHODS:
             calc = AMAC(
@@ -157,19 +176,25 @@ for idx, (atoms, _) in enumerate(molecules[:NMAX]):
                 workdir=f".run/ani-dftb/{software}/{method}/{idx:04d}",
                 label=f"ani-{idx:04d}",
             )
-            calc.handler_register("lowest-energy")
+            calc.handler_register("lowest-energy","forces")
             margs = method_args(method)
             if method == "dftb-3":
                 keys = list(set(atoms.symbols))
                 margs["hubbard-derivs"] = {
                     k: HUBBARD_DERIVS[k] for k in keys if k in HUBBARD_DERIVS
                 }
+            hubbs = hubbard["off"]
+            hubbs = dict(
+                filter(lambda item: item[0] in np.unique(atoms.symbols), hubbs.items())
+            )
             calc.parameters_register(
                 method=method,
                 method_args={"basis": basis_args(software, method), **margs},
                 module="single-point",
                 module_args={},
-                software_args={},
+                software_args={
+                    "dftb+":{"Hamiltonian.DFTB.CustomisedHubbards": hubbs}
+                },
             )
             try:
                 calc.run(atoms)
@@ -180,10 +205,29 @@ for idx, (atoms, _) in enumerate(molecules[:NMAX]):
                 print(f"{software} {method} molecule {idx}: failed ({error})")
                 continue
             energies[software][method][idx] = float(calc.instance.res.product["lowest-energy"])
+            gradient[software][method][idx] = calc.instance.res.product["forces"]
 
+size = []
+for idx, (atoms, _) in enumerate(molecules[:NMAX]):
+    size.append(len(atoms))
+size = np.array(size)
 
-print(energies["deMonNano"]["dftb-1"])
-print(energies["dftb+"]["dftb-1"])
+for method in METHODS:
+    value_ref = np.array(list(energies["deMonNano"][method].values()))
+    value_evl = np.array(list(energies["dftb+"][method].values()))
+    print(value_ref)
+    MAE = np.sum(np.abs(value_ref - value_evl)/size) / (len(value_ref))
+    print(f"MAE ({method}) : {MAE}")
+
+    value_ref = list(gradient["deMonNano"][method].values())
+    value_evl = list(gradient["dftb+"][method].values())
+
+    MAE = 0.
+    for s,ref,evl in zip(size,value_ref,value_evl):
+        MAE += (np.sum(np.abs(ref + evl))/s) 
+
+    MAE /= (len(value_ref))
+    print(f"MAE ({method}) : {MAE}")
 
 for software in SOFTWARES:
     for method in METHODS:

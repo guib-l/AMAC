@@ -1,0 +1,101 @@
+{
+    "software": "GPAW",
+    "version": "26.11",
+    "library": "https://gpaw.readthedocs.io",
+    "description": "Equivalence between the catalog and the arguments read by the GPAW asset",
+    "execution": ["inprocess"],
+    "default": {"set": {}},
+    "methods": {
+        "HF": {
+            "attributes": {
+                "representation": {
+                    "target": "calc.mode",
+                    "values": {"numerical-orbitals": "lcao", "plane-waves": "pw", "real-space-grid": "fd"},
+                    "strict-values": true,
+                    "children": {
+                        "cutoff": {"target": "ecut", "transform": "hartree_to_ev"},
+                        "spacing": {"target": "h", "transform": "bohr_to_angstrom"},
+                        "density-cutoff": {"target": null, "values": {}, "strict-values": true}
+                    }
+                },
+                "basis": {"target": "calc.basis"},
+                "pseudopotential": {
+                    "target": "calc.setups",
+                    "children": {"files": {"target": "files"}}
+                },
+                "charge": {"target": "calc.charge"},
+                "multiplicity": {"target": "system.multiplicity"},
+                "reference": {
+                    "target": "system.reference",
+                    "values": {"restricted": "restricted", "unrestricted": "unrestricted"},
+                    "strict-values": true
+                },
+                "scf-tol": {"target": null, "values": {}, "strict-values": true},
+                "scf-max": {"target": "calc.maxiter"},
+                "level-shift": {"target": null, "values": {}, "strict-values": true},
+                "density-fitting": {"target": null, "values": {}, "strict-values": true},
+                "aux-basis": {"target": null, "values": {}, "strict-values": true},
+                "kpoints": {"target": "calc.kpts.size"},
+                "kpoints-gamma": {"target": "calc.kpts.gamma"},
+                "smearing": {
+                    "target": "calc.occupations",
+                    "values": {
+                        "fermi": "fermi-dirac",
+                        "methfessel-paxton": "methfessel-paxton",
+                        "marzari-vanderbilt": "marzari-vanderbilt",
+                        "tetrahedron": "tetrahedron-method"
+                    },
+                    "strict-values": true,
+                    "children": {"order": {"target": "order"}}
+                },
+                "filling": {"target": "system.width", "transform": "kelvin_to_ev"},
+                "bands": {"target": "calc.nbands"}
+            }
+        },
+        "DFT": {
+            "attributes": {
+                "functional": {
+                    "target": "calc.xc",
+                    "values": {
+                        "lda": "LDA", "pbe": "PBE", "revpbe": "revPBE", "rpbe": "RPBE",
+                        "pbesol": "PBEsol", "pbe0": "PBE0", "hse06": "HSE06"
+                    },
+                    "strict-values": true
+                },
+                "grid": {"target": null, "values": {}, "strict-values": true},
+                "dispersion": {"target": null, "values": {}, "strict-values": true}
+            }
+        },
+        "MP2": {"supported": false},
+        "CCSD": {"supported": false},
+        "CCSD(T)": {"supported": false},
+        "CASSCF": {"supported": false},
+        "CASPT2": {"supported": false},
+        "NEVPT2": {"supported": false},
+        "DFTB": {"supported": false},
+        "xTB": {"supported": false}
+    },
+    "module": {
+        "single-point": {"set": {"run": "single-point"}},
+        "band-structure": {
+            "set": {"run": "band-structure"},
+            "attributes": {
+                "path": {"target": "bands.path"},
+                "npoints": {"target": "bands.npoints"}
+            }
+        },
+        "dos": {
+            "set": {"run": "dos"},
+            "attributes": {
+                "kpoints": {"target": "dos.kpts"},
+                "width": {"target": "dos.width", "transform": "hartree_to_ev"},
+                "npoints": {"target": "dos.npoints"}
+            }
+        },
+        "optimization-geometry": {"supported": false},
+        "frequencies": {"supported": false},
+        "molecular-dynamics": {"supported": false},
+        "transition-state": {"supported": false},
+        "excited-states": {"supported": false}
+    }
+}

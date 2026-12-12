@@ -1,0 +1,74 @@
+{
+  "software": [
+    {
+      "name": "dftb+", 
+      "aliases": ["dftbplus", "DFTB+", "DFTBplus"], 
+      "requires_executable": true, 
+      "module": null, 
+      "extra": null
+    },
+    {
+      "name": "deMonNano", 
+      "aliases": ["demonano", "demon_nano", "demon-nano"], 
+      "requires_executable": true, 
+      "module": "deMonPy", 
+      "extra": null
+    },
+    {
+      "name": "orca", 
+      "aliases": ["ORCA"], 
+      "requires_executable": true, 
+      "module": null, 
+      "extra": null
+    },
+    {
+      "name": "openmolcas", 
+      "aliases": ["OpenMolcas", "molcas"], 
+      "requires_executable": true, 
+      "module": null, 
+      "extra": null
+    },
+    {
+      "name": "pyscf", 
+      "aliases": ["PySCF"], 
+      "requires_executable": false, 
+      "module": "pyscf", 
+      "extra": "pyscf"
+    },
+    {
+      "name": "gpaw", 
+      "aliases": ["GPAW","Gpaw"], 
+      "requires_executable": false, 
+      "module": "gpaw", 
+      "extra": "gpaw"
+    },
+    {
+      "name": "Quantum-Espresso", 
+      "aliases": ["QE","qe","espresso"], 
+      "requires_executable": false, 
+      "module": "gpaw", 
+      "extra": "gpaw"
+    },
+    {
+      "name": "psi4", 
+      "aliases": ["Psi4","PSI4"], 
+      "requires_executable": false, 
+      "module": "psi4", 
+      "extra": null
+    },
+    {
+      "name": "abinit", 
+      "aliases": ["Abinit"], 
+      "requires_executable": true, 
+      "module": null, 
+      "extra": null
+    },
+    {
+      "name": "gaussian", 
+      "aliases": ["Gaussian","GAUSSIAN"], 
+      "requires_executable": true, 
+      "module": null, 
+      "extra": null
+    }
+  ]
+}

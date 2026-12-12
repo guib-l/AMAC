@@ -122,7 +122,9 @@ nodes are created:
 
 Every parameter accepted by the catalog (`mandatory-attribute`,
 `allowed-attribute`) and supported by the software must have a translation.
-A user parameter without a translation raises a `KeyError`.
+A user parameter without a translation raises a `KeyError`, except a value
+equal to its catalog `default` (e.g. `representation: "gaussian"`), which is
+ignored.
 
 | Key         | Role                                                                  |
 |-------------|-----------------------------------------------------------------------|

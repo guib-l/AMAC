@@ -56,7 +56,20 @@ An attribute accepts the following keys:
 | `children`        | Sub-attributes (same format: mandatory/allowed/forbidden)     |
 | `authorized-with` | The sub-attribute is only valid with these parent values      |
 | `choices-from`    | Values taken from a `data/` list (see below)                  |
-| `forbidden-if`    | Refused when a sibling value has a property (see below)       |
+| `forbidden-if`    | Refused when a sibling value has a property or a value (see below) |
+| `required-if`     | Mandatory when a sibling takes one of the listed values       |
+| `default`         | Value assumed when absent, used only to evaluate `required-if` / `forbidden-if` (never injected) |
+
+`required-if` and the `values` form of `forbidden-if` compare a sibling value
+(its `default` when the user gives none; the `value` of a value given with
+children) with a list:
+
+```json
+"basis": {
+    "required-if":  {"attribute": "representation", "values": ["gaussian", "numerical-orbitals"]},
+    "forbidden-if": {"attribute": "representation", "values": ["plane-waves", "real-space-grid"]}
+}
+```
 
 ## Value lists (`data/`)
 
@@ -91,6 +104,46 @@ software without that entry refuses the option.
 the `solvent` spec in each `equiv.json` map a canonical name to the software
 name, and a name missing there is passed unchanged. To add a solvent, add a
 line to those `values`.
+
+## Representation and periodic systems
+
+Units are atomic (Hartree, Bohr) unless stated otherwise in the description
+(`filling` in K, `pressure` in GPa).
+
+`HF` (inherited by `DFT`) chooses how the orbitals are expanded with
+`representation` (default `gaussian`):
+
+| `representation`     | `basis`   | Children                    | `pseudopotential` |
+|----------------------|-----------|-----------------------------|-------------------|
+| `gaussian`           | required  | —                           | forbidden         |
+| `numerical-orbitals` | required (`sz`, `szp`, `dz`, `dzp`…) | `spacing` (Bohr) | allowed |
+| `plane-waves`        | forbidden | `cutoff`, `density-cutoff` (Hartree) | allowed |
+| `real-space-grid`    | forbidden | `spacing` (Bohr)            | allowed           |
+
+```python
+method_args = {
+    "functional": "pbe",
+    "representation": {"value": "plane-waves", "cutoff": 20.0},
+    "pseudopotential": "sssp-efficiency",
+    "kpoints": [4, 4, 4],
+    "smearing": "marzari-vanderbilt",
+    "filling": 1000.0,
+}
+```
+
+`pseudopotential` names a family; its `files` child gives an explicit file
+per element. The directory holding the files is machine configuration
+(`config-amac.json`), not a catalog parameter.
+
+Periodicity comes from the structure (`cell` and `pbc` of the image), never
+from the catalog. `kpoints` is the original Monkhorst-Pack grid (shifted
+along even directions, as in DFTB); `kpoints-gamma` centres it on Gamma.
+`smearing` and `filling` follow the DFTB definitions. `bands` sets the number
+of one-electron bands.
+
+Periodic modules: `band-structure` (`path` in ASE notation, `npoints`) and
+`dos` (`kpoints`, `width`, `npoints`). `optimization-geometry` accepts `cell`
+(relax the lattice), `pressure` and `fmax`.
 
 ## Adding a method or a module
 

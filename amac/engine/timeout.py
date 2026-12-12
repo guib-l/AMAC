@@ -14,7 +14,7 @@ def time_limited(method):
 
     The duration is recorded in ``instance.duree.steps`` under the name of
     the method, even if the method fails. The limit is
-    ``self.program.timeout``; it uses ``SIGALRM``, which interrupts Python
+    ``self.program.timeout``. It uses ``SIGALRM``, which interrupts Python
     code as well as the wait on a subprocess (which ``subprocess.run``
     then kills).
 

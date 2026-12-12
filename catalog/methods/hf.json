@@ -2,14 +2,95 @@
     "HF":{
         "alias":["SCF"],
         "inherits":null,
-        "mandatory-attribute":{
+        "mandatory-attribute":{},
+        "allowed-attribute":{
             "basis":{
                 "type":"str",
                 "choices-from":{"list":"basis-sets","role":["orbital"],"strict":false},
-                "description": "Orbital basis set name"
-            }
-        },
-        "allowed-attribute":{
+                "required-if":{"attribute":"representation","values":["gaussian","numerical-orbitals"]},
+                "forbidden-if":{"attribute":"representation","values":["plane-waves","real-space-grid"]},
+                "description": "Orbital basis set name (gaussian or numerical atomic orbitals)"
+            },
+            "representation":{
+                "type":"str",
+                "choices":["gaussian","numerical-orbitals","plane-waves","real-space-grid"],
+                "default":"gaussian",
+                "description": "Expansion of the orbitals",
+                "children":{
+                    "mandatory-attribute":{},
+                    "allowed-attribute":{
+                        "cutoff":{
+                            "type":"float",
+                            "range":[0.0,null],
+                            "authorized-with":["plane-waves"],
+                            "description": "Wave-function kinetic energy cutoff (Hartree)"
+                        },
+                        "density-cutoff":{
+                            "type":"float",
+                            "range":[0.0,null],
+                            "authorized-with":["plane-waves"],
+                            "description": "Density / potential cutoff (Hartree), software default if absent"
+                        },
+                        "spacing":{
+                            "type":"float",
+                            "range":[0.0,null],
+                            "authorized-with":["real-space-grid","numerical-orbitals"],
+                            "description": "Real-space grid spacing (Bohr)"
+                        }
+                    },
+                    "forbidden-attribute":[]
+                }
+            },
+            "pseudopotential":{
+                "type":"str",
+                "forbidden-if":{"attribute":"representation","values":["gaussian"]},
+                "description": "Pseudopotential or PAW dataset family (e.g. paw, sg15, sssp-efficiency)",
+                "children":{
+                    "mandatory-attribute":{},
+                    "allowed-attribute":{
+                        "files":{
+                            "type":"dict[str,str]",
+                            "description": "Explicit file per element, overriding the family"
+                        }
+                    },
+                    "forbidden-attribute":[]
+                }
+            },
+            "kpoints":{
+                "type":"list[int]",
+                "description": "Monkhorst-Pack grid l1 l2 l3 (periodic systems only)"
+            },
+            "kpoints-gamma":{
+                "type":"bool",
+                "description": "Gamma-centred grid instead of the original Monkhorst-Pack one"
+            },
+            "smearing":{
+                "type":"str",
+                "choices":["fermi","gaussian","methfessel-paxton","marzari-vanderbilt","tetrahedron"],
+                "description": "Occupation function of the one-electron levels",
+                "children":{
+                    "mandatory-attribute":{},
+                    "allowed-attribute":{
+                        "order":{
+                            "type":"int",
+                            "range":[0,null],
+                            "authorized-with":["methfessel-paxton"],
+                            "description": "Order of the Methfessel-Paxton scheme"
+                        }
+                    },
+                    "forbidden-attribute":[]
+                }
+            },
+            "filling":{
+                "type":"float",
+                "range":[0.0,null],
+                "description": "Electronic temperature of the level occupation (K)"
+            },
+            "bands":{
+                "type":"int",
+                "range":[1,null],
+                "description": "Number of one-electron bands"
+            },
             "charge":{
                 "type":"float",
                 "description": "Total charge of the system (e), converted to int by the software"
